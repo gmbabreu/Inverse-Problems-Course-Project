@@ -1,0 +1,446 @@
+\documentclass[11pt,letterpaper]{article}
+
+% Layout and typography
+\usepackage[margin=1.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,mathtools,bm}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,titlesec,fancyhdr}
+\usepackage{graphicx,booktabs,subcaption}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\graphicspath{{results/figures/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setlength{\emergencystretch}{1em}
+\titleformat{\section}{\large\sffamily\bfseries}{\thesection.}{0.6em}{\MakeUppercase}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries}{\thesubsection.}{0.6em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\scshape Neural Transport for Counterfactual Estimation}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Pcal}{\mathcal{P}}
+
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+{\LARGE\sffamily\bfseries Energy-Distance Neural Transport for Multivariate Counterfactual Estimation\par}
+\end{center}
+\vspace{1em}
+\noindent\textbf{Gabriel Abreu}\\
+\textit{New York University}\\
+Machine Learning for Inverse Problems and Data Assimilation\\
+Project Results
+
+\vspace{1em}
+\begin{abstract}
+We study optimal transport in the context of causal inference by testing whether neural transport maps can improve the estimation of counterfactual distributions in a multivariate setting. We draw from Florian Gunsilius's work on the subject, adapting the energy-distance transport algorithm from the course repository to learn the evolution of the control population and applying the learned map to the treated population. We compare this approach with empirical optimal transport as well as other baselines from the literature. Empirical OT performs best for the paper's data, but when a population shift is introduced, the neural map with a displacement penalty can outperform empirical OT. This suggests that regularization can help when transferring a learned map to a different population.
+
+\end{abstract}
+
+\section{A background on causal inference}
+We work on an inverse problem arising in Causal Inference, a field that aims to understand the effects of treatments on populations. Here, the inverse problem is to recover a population evolution map from samples of its initial and final distributions. We are interested in estimating the counterfactual distribution of a treated population, or in other words, the distribution that would have been observed if the treatment had not been applied. Causal inference shows up in economics, epidemiology, and the social sciences, where measuring the impact of a treatment can be difficult due to confounding variables. The core of the challenge is that we cannot directly observe the counterfactual distribution, and must rely on indirect evidence to estimate it.
+
+This project was largely inspired by research I have done on the topic, as well as meetings with Professor Florian Gunsilius about his work on estimating multivariate counterfactual distributions. We draw the theory from his joint paper with William Torous and Philippe Rigollet, \citet{torous2024}. Our learning learning algorithm comes from Bohan Chen's course repository \citep{chen}, which we adapt to this problem.
+
+One approach to Causal Inference is Difference-in-differences (DiD), which estimates an average effect by subtracting the control group's mean change from the treated group's mean change. It assumes that, without treatment, the two groups would have had the same change in means. Alternatively, Changes-in-changes (CiC) learns a nonlinear change in the outcome distribution by matching ranks. In CiC, a value at a given control percentile before treatment maps to the same percentile afterward. In other words, the estimated map sends each before-value to the after-value at the same percentile. Both of these methods are designed for univariate cases.
+
+In a multivariate setting, these methods can be applied separately to each outcome, but doing so does not learn changes in their joint dependence. This motivates a multivariate transport map, one where we can learn how a full distribution evolves, as opposed to only its mean or quantiles. Florian's paper \citet{torous2024} looks at employment change in restaurants after a minimum wage policy (the treatment) is implemented, noting particular challenges in the presence of multiple outcomes. For example, full-time and part-time employment can evolve together in ways that separate rank maps cannot capture. Related work also makes this connection in other settings: \citet{lopez2023} study causal representations of single-cell data under sparse mechanism shifts.
+
+Overall, this is a hard problem because we are trying to estimate something that did not happen. This is an interesting problem particularly because of how challenging it is. There is no ground truth for the counterfactual distribution, so we have to rely onindirect evidence to evaluate our methods.
+
+\section{Mathematical formulation and assumptions}
+\subsection{Problem formulation}
+We focus on a multivariate changes-in-changes setting. Let $g\in\{C,T\}$ denote the control and treated groups and $t\in\{0,1\}$ the times before and after treatment. We observe outcome distributions $\mu_{g,t}\in\Pcal(\R^d)$. All experiments use $d=2$. The missing distribution is $\mu^\dagger_{T,1}$, the treated group's after-distribution without treatment.
+
+Let $X_{g,t}^{(i)}\in\R^d$ denote the $i$-th observed
+outcome in group $g$ at time $t$, with $n_g$ observations
+per group. We denote the corresponding sample mean by
+\[
+\overline X_{g,t}=\frac{1}{n_g}\sum_{i=1}^{n_g}X_{g,t}^{(i)}.
+\]
+
+Following the course transport notation, define
+\begin{equation}
+\rho=\mu_{C,0},\qquad \pi=\mu_{C,1},\qquad
+\pi=T^{\mathrm{true}}_\#\rho.
+\label{eq:forward}
+\end{equation}
+Given a map and the source distribution, the forward problem is to compute the pushforward. Our inverse problem is to infer the map from samples from $\rho$ and $\pi$. These are source and target measures.
+
+Once we have a fitted map $T^*$, we apply it to each of the treated-before observations to obtain our estimated counterfactual
+\begin{equation}
+\widehat\mu^\dagger_{T,1}=T^*_\#\mu^{n_T}_{T,0},
+\qquad \mu^{n_T}_{T,0}=\frac1{n_T}\sum_{i=1}^{n_T}\delta_{X_{T,0}^{(i)}}.
+\label{eq:counterfactual}
+\end{equation}
+
+Finally, in order to understand the impact of the treatment, we compare the observed outcomes to the estimated counterfactuals. The estimated vector of mean treatment effects is
+\begin{equation}
+\widehat\tau=\overline X_{T,1}
+-\frac1{n_T}\sum_{i=1}^{n_T}T^*(X_{T,0}^{(i)}).
+\label{eq:effect}
+\end{equation}
+which will show up later in the experiments.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figure_0.png}
+    \caption{The causal transport figure taken directly from
+    \citet[Figure 1]{torous2024}. The boxed distributions are observed.
+    The orange map transfers the untreated evolution learned from
+    controls to the treated baseline population, producing the
+    unobserved counterfactual distribution we want to estimate.}
+    \label{fig:causal-framework}
+\end{figure}
+
+Figure~\ref{fig:causal-framework} helps visualize the framework. It uses the paper's notation, where $\mathbb{P}_{Y_{g,t}}$ corresponds to our $\mu_{g,t}$ and $\mathbb{P}_{Y^\dagger_{T,1}}$ to our counterfactual $\mu^\dagger_{T,1}$. The distributions
+$\nu$ and $\nu^\star$ represent the unobserved characteristics of the control and treated populations, while $h_0$, $h_1$, and $h_1^\star$ map these characteristics to outcomes before treatment, after time evolution without treatment, and after treatment, respectively. The natural-trend map $\mathsf{p}=h_1\circ h_0^{-1}$ corresponds to our
+$T^{\mathrm{true}}$, which we seek to recover directly from the observed control distributions. The blue map $\mathsf{T}$ maps treated-after outcomes to their counterfactual and is not estimated in this project.
+
+\subsection{Data assumptions}
+
+\begin{assumption}[Shared untreated evolution]
+Treatment has no effect before the intervention and no spillover onto controls. Without treatment, both groups follow the evolution map along time:
+\[
+\mu_{C,1}=T^{\mathrm{true}}_\#\mu_{C,0},
+\qquad \mu^\dagger_{T,1}=T^{\mathrm{true}}_\#\mu_{T,0}.
+\]
+\end{assumption}
+
+\begin{assumption}[Synthetic data available for fitting]
+We are given three independent datasets
+\[
+\{u^{(n)}\}_{n=1}^N\overset{\mathrm{i.i.d.}}{\sim}\rho,
+\quad \{v^{(m)}\}_{m=1}^M\overset{\mathrm{i.i.d.}}{\sim}\pi,
+\quad \{X_{T,0}^{(i)}\}_{i=1}^{n_T}\overset{\mathrm{i.i.d.}}{\sim}\mu_{T,0}.
+\]
+Only sample values are available to the fitting procedure. We do not require paired control outcomes or the true transformation.
+\end{assumption}
+
+The synthetic ground truth is used only for evaluation. 
+
+\begin{assumption}[Restaurant data]
+Within each group, the observations are pairs
+\[
+\{(X_{g,0}^{(i)},X_{g,1}^{(i)})\}_{i=1}^{n_g}
+\overset{\mathrm{i.i.d.}}{\sim}\nu_g,
+\]
+whose marginals are $\mu_{g,0}$ and $\mu_{g,1}$. We assume independence across restaurants and between groups, while allowing dependence between a restaurant's before and after employment observations (containing both full-time and part-time employment).
+\end{assumption}
+
+\subsection{Identification through optimal transport}
+Distribution matching alone does not select a unique map. The identification result in the paper requires the true map be cyclically monotone. As discussed with Florian Gunsilius, this is a strong structural assumption that may not hold in practice, but under this condition we obtain the following identification result from \citet[Theorem 2]{torous2024}.:
+
+\begin{theorem}[Identification]
+Under regularity conditions (finite second moments, an absolutely continuous control-before distribution) and cyclical monotonicity,
+ $T^{\mathrm{true}}=h_1\circ h_0^{-1}$ is the quadratic-cost Brenier map from $\mu_{C,0}$ to $\mu_{C,1}$, and
+\[
+\mu^\dagger_{T,1}=T^{\mathrm{true}}_\#\mu_{T,0}.
+\]
+\end{theorem}
+
+With this theorem we have all we need for the purposes of this project. To estimate the counterfactual distribution, we learn the optimal transport map between the control-before and control-after distributions and apply it to the treated-before distribution.
+
+\section{Methodology}
+\subsection{Baselines}
+The DiD baseline from the literature estimates the mean change in controls and applies the corresponding translation:
+\[
+\widehat{\Delta}_C
+=\overline X_{C,1}-\overline X_{C,0}
+\qquad
+T_{\mathrm{DiD}}(x)=x+\widehat{\Delta}_C.
+\]
+such that 
+\[
+\overline X^\dagger_{T,1} = T_{\mathrm{DiD}}(\overline X_{T,0})= \overline X_{T,0}+\widehat{\Delta}_C
+\]
+
+Alternatively, we can also use the CiC baseline. Let $\widehat F_{g,t,j}$ denote the empirical marginal CDF of coordinate $j$ for group $g$ at time $t$. The coordinatewise CiC map is then given by
+\[
+T_{\mathrm{CiC},j}(x)
+=\widehat F_{C,1,j}^{-1}
+\bigl(\widehat F_{C,0,j}(x_j)\bigr).
+\]
+$\widehat F^{-1}$ is the empirical quantile function. 
+
+In other words, we map each coordinate to its empirical rank in the control-before distribution, and then map that rank to the corresponding value in the control-after distribution. Effectively, this map preserves the overall rank of each coordinate along evolution. As mentioned before, this does not learn a joint transformation across coordinates.
+
+\subsection{Empirical optimal transport}
+
+Given samples from the source and target distributions, we
+define the empirical measures
+\[
+\rho^N=\frac{1}{N}\sum_{n=1}^N\delta_{u^{(n)}},
+\qquad
+\pi^M=\frac{1}{M}\sum_{m=1}^M\delta_{v^{(m)}}.
+\]
+We solve the usual discrete optimal transport problem for couplings
+\[
+\Gamma^*=\operatorname*{argmin}_{\Gamma\in\Pi(\rho^N,\pi^M)}
+\sum_{n=1}^N\sum_{m=1}^M
+\Gamma_{nm}\|u^{(n)}-v^{(m)}\|^2,
+\]
+where $\Pi(\rho^N,\pi^M)$ denotes the set of nonnegative
+coupling matrices satisfying
+\[
+\sum_{m=1}^M\Gamma_{nm}=\frac{1}{N},
+\qquad
+\sum_{n=1}^N\Gamma_{nm}=\frac{1}{M}.
+\]
+From the optimal coupling, we recover an empirical transport:
+\[
+T_{\mathrm{OT}}(u^{(n)})
+=N\sum_{m=1}^M\Gamma^*_{nm}v^{(m)}.
+\]
+For observations outside the source sample, we extend the map using nearest-neighbor interpolation.
+
+This method is taken directly from \citet{torous2024}
+
+\subsection{Energy-distance neural transport}
+Course Lectures 13--15 provide the framework for neural transport. We use
+\[
+\mathcal T_\Theta=\{T(\cdot;\theta):\theta\in\Theta\subseteq\R^p\},
+\qquad T(u;\theta)=u+\mathrm{NN}(u;\theta).
+\]
+The network has two hidden layers of width 64, with $\tanh$ activations and a two-dimensional output. 
+
+For independent $Z,Z'\sim P$ and $V,V'\sim Q$, the squared energy distance used is
+\begin{equation}
+D_E^2(P,Q)=2\E|Z-V|-\E|Z-Z'|-\E|V-V'|.
+\end{equation}
+Our distribution-matching objective is
+\[
+F(\theta)=D_E^2\bigl(T(\cdot;\theta)_\#\rho,\pi\bigr).
+\]
+
+As foundation for the code, we use the \texttt{ResidualTransport} class and energy-distance loss in Bohan Chen's \emph{Likelihood-Free Ensemble Transport Filtering} notebook \citep{chen}. We keep the residual architecture, hidden-layer structure, random-permutation loss construction, and Adam training. We remove observation conditioning, replace the three-dimensional state output with two employment outcomes, and train on separately sampled source and target batches. We also add the displacement penalty below. 
+
+\subsection{Displacement regularization and empirical training}
+We penalize large changes to source observations:
+\begin{equation}
+R(\theta)=\E^{u\sim\rho}|T(u;\theta)-u|^2,
+\qquad J_\lambda(\theta)=F(\theta)+\lambda R(\theta).
+\end{equation}
+The motivation for this penalty comes from optimal transport. There may be many maps that transport the source distribution to the target distribution, but quadratic OT selects the one that minimizes the average squared distance traveled by the source observations. By introducing this penalty, we encourage our neural map to behave similarly, but it does not guarantee an exact OT map or enforce cyclical monotonicity. One big difference with this property when compared to empirical OT with nearest neighbors is that our method provides a smooth, differentiable approximation, this will be especially useful in the presence of population shifts later on. 
+
+Replacing $\rho,\pi$ by empirical measures and dropping constant gives
+\begin{align}
+J_\lambda^{N,M}(\theta)
+={}&\frac{2}{NM}\sum_{n,m}|T(u^{(n)};\theta)-v^{(m)}|\nonumber\\
+&-\frac1{N^2}\sum_{n,n'}|T(u^{(n)};\theta)-T(u^{(n')};\theta)|\nonumber\\
+&+\frac\lambda N\sum_n|T(u^{(n)};\theta)-u^{(n)}|^2.
+\label{eq:empirical}
+\end{align}
+This is what we optimize over. The actual code uses a randomized minibatch approximation.
+
+\section{Numerical experiments}
+\subsection{Experimental setup and evaluation}
+All results below come from the final notebook's saved outputs. The code uses Adam with learning rate $10^{-3}$ and requested batch size 96.
+
+For synthetic data, we report sliced Wasserstein distance (SW$_2$), computed by projecting onto 128 equally spaced directions in $[0,\pi)$, while restaurant validation instead uses full joint empirical $W_2$. The paper's synthetic example also reports map RMSE against the known transformation and mean absolute joint-CDF error.
+
+\subsection{Replication of the synthetic example from Torous et al.}
+The first synthetic experiment reproduces the setting of
+\citet[Section 4.1 and Appendix C.1]{torous2024}.
+Let $z\in\R^2$ denote the latent characteristics of an
+observation. Setting $\alpha=0.5$, they define the outcome
+functions before and after untreated evolution as
+\[
+h_0(z)=\begin{pmatrix}1&\alpha\\\alpha&1\end{pmatrix}z,
+\qquad
+h_1(z)=\begin{pmatrix}1&-\alpha\\-\alpha&1\end{pmatrix}z.
+\]
+Control latent coordinates independently follow Beta(3,2) and Beta(2,3). The treated population swaps these distributions. Treated-before observations and their true counterfactual share the same latent draws.
+
+Using our notation, the source and target distributions are
+\[
+\rho=\mu_{C,0}=(h_0)_\#\nu,
+\qquad
+\pi=\mu_{C,1}=(h_1)_\#\nu,
+\]
+where $\nu$ is the latent distribution of the control
+population. 
+
+The true evolution map is $T^{\mathrm{true}}=h_1\circ h_0^{-1}$, which we seek to recover using only samples from $\rho$ and $\pi$.
+
+We sample 3,000 observations per population. The synthetic
+design and empirical OT baseline are drawn from the original
+paper, while the neural transport comparison is our contribution.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_01.png}
+\caption{True and estimated counterfactual distributions for
+the synthetic setting of \citet{torous2024}. We compare
+empirical OT, CiC, and neural transport under different
+displacement penalties $\lambda$.}
+\label{fig:replication}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Method & SW$_2$ & Map RMSE & Joint-CDF error\\
+\midrule
+Empirical OT & 0.0149 & 0.0452 & 0.0036\\
+Neural, $\lambda=0$ & 0.0955 & 0.2437 & 0.0360\\
+Neural, $\lambda=0.005$ & 0.0937 & 0.2370 & 0.0356\\
+Neural, $\lambda=0.05$ & 0.0841 & 0.1835 & 0.0334\\
+\bottomrule
+\end{tabular}
+\caption{Quantitative comparison of the counterfactual
+predictions in Figure~\ref{fig:replication}.
+Lower is better for all three metrics.}
+\label{tab:paper}
+\end{table}
+
+Figure~\ref{fig:replication} illustrates the limitations of
+applying CiC separately to each outcome, as it cannot recover
+the change in joint dependence between the two coordinates, and thus recovers a correlation with opposite sign.
+Both empirical OT and neural transport capture this change.
+
+However, Table~\ref{tab:paper} shows that empirical OT
+outperforms all neural maps across the three metrics.
+Increasing the displacement penalty improves the neural
+predictions, but does not close the gap. These results do suggest that displacement
+regularization can improve its estimation.
+
+\subsection{Card--Krueger dataset}
+
+We use the published restaurant observations supplied on David
+Card's website \citep{card1994,carddata}. Pennsylvania supplies
+the control population and New Jersey the treated population
+around the minimum-wage increase. Our two outcomes are full-time
+and part-time employment, excluding managers. Following the
+original study, we retain restaurants with complete employment
+observations, leaving 76 control and 315 treated restaurants.
+
+Unlike in the synthetic experiment, we do not have access to
+the true counterfactual distribution. Instead, we evaluate how
+well each method learns the evolution of the control population.
+We split the controls into 57 training and 19 validation
+restaurants.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.8\linewidth]{figure_05.png}
+\caption{Wasserstein distance $W_2$ between the predicted and
+observed control-after distributions on the 19 validation
+restaurants.}
+\label{fig:ckvalidation}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figure_06.png}
+\caption{Observed and predicted employment distributions for
+the validation control population. Crosses represent observed
+outcomes and circles represent predicted outcomes.}
+\label{fig:ckdistributions}
+\end{figure}
+
+Figures~\ref{fig:ckvalidation} and \ref{fig:ckdistributions}
+compare the ability of each method to predict the evolution
+of the control population. Empirical OT achieves the lowest
+Wasserstein distance. All three neural maps
+outperform DiD and the identity map, but underperform empirical
+OT and CiC. Unlike in the synthetic experiment,
+increasing the displacement penalty does not improve the
+neural predictions. 
+
+We then fit each method on all 76 control restaurants and
+apply the resulting map to the treated-before observations.
+Following \eqref{eq:effect}, we estimate the mean treatment
+effects for full-time and part-time employment.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Method & FT effect & PT effect\\
+\midrule
+Empirical OT & 3.0365 & $-1.8603$\\
+CiC & 2.6127 & $-1.4698$\\
+DiD & 3.4450 & $-1.0050$\\
+Neural, $\lambda=0$ (selected) & 2.7251 & $-2.6507$\\
+Neural, $\lambda=0.005$ & 2.7078 & $-2.5856$\\
+Neural, $\lambda=0.05$ & 2.5687 & $-2.1615$\\
+\bottomrule
+\end{tabular}
+\caption{Estimated mean treatment effects on full-time (FT)
+and part-time (PT) employment after fitting on all 76 control
+restaurants.}
+\label{tab:ckeffects}
+\end{table}
+
+All methods estimate an increase in full-time employment
+and a decrease in part-time employment following the
+minimum-wage increase, consistent in sign with the estimates reported by Torous et al. (2024). The estimated effects differ in
+magnitude, with the neural maps estimating a larger
+decrease in part-time employment than the other methods.
+While these results are qualitatively consistent across
+methods, we cannot determine which estimates are closer
+to the true treatment effects, since the counterfactual
+distribution is unobserved.
+
+\subsection{Population shifting}
+\label{sec:shift}
+Although the neural method is not competitive with empirical OT in the previous experiments, we explore a setting where the treated population is shifted away from the controls. This is a common challenge in causal inference, where the treated population may differ from the controls in ways that make it difficult to learn a map that generalizes well. We generate synthetic data ourselves to test how well each method can handle this shift. Controls start from $\rho=\mathcal N(0,I_2)$ and follow the nonlinear transformation
+\begin{equation}
+T^{\mathrm{true}}(x)=Ax+b+0.85\tanh(u^\top x)u+0.45\tanh(x),
+\end{equation}
+where the last $\tanh$ acts coordinatewise and
+\[
+A=\begin{pmatrix}1.25&0.4\\0.4&0.8\end{pmatrix},\quad
+b=\begin{pmatrix}0.3\\-0.2\end{pmatrix},\quad
+u=\frac1{\sqrt2}\begin{pmatrix}1\\-1\end{pmatrix}.
+\]
+This is a convex-gradient map, as $A$ is positive definite and both nonlinear terms are gradients of convex log-cosh functions. Thus the chosen truth has quadratic OT structure.
+
+We fit each method once on 256 independent control observations per time. Treated baseline observations follow
+\[
+\mu_{T,0}^{(s)}=\mathcal N(s\mu,\Sigma_T),\quad
+\mu=\begin{pmatrix}1.1\\-0.7\end{pmatrix},\quad
+\Sigma_T=\begin{pmatrix}0.85&0.15\\0.15&0.65\end{pmatrix},
+\quad s\in\{0,1,2\}.
+\]
+Intuitively, we have a control population centered at the origin, and a treated population that we shift away along the vector $\mu$. Increasing multipliers $s$ moves the treated population into regions with fewer control observations. At $s=0$ the means agree. We reuse the same 1,024 baseline evaluation draws across shifts, translating them by $s\mu$. A separate set of 1,024 draws generates the reference counterfactual. 
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.91\linewidth]{figure_08.png}
+\caption{Counterfactual error as the treated mean moves away from the controls. The True counterfactual cannot have SW$_2=0$ because the evaluation draws are independent of the reference draws.}
+\label{fig:shift}
+\end{figure}
+
+At the largest shift, neural transport with $\lambda=0.05$ has SW$_2=0.3900$, compared with 0.6221 for empirical OT. However, the other neural candidates are worse than empirical OT, and the unregularized map reaches 1.3347. The strongest penalty also slightly improves over empirical OT at the smaller shifts. We can conclude that the continuous nature of the neural map combined with the displacement regularization allows it to adapt better to population shifts. 
+
+
+\section{Discussion and conclusion}
+The project adapts the course's sample-based transport framework to a causal inference inverse problem. The adaptation is simple and natural: fit an unconditional control evolution map, and apply it to treated-before observations. In order to apply these methods,  we need to make shared-evolution and identification assumptions.
+
+The results are mixed. Empirical OT is more accurate in the paper's experiments, both in the synthetic example and in the restaurant data. The real-data estimates agree in direction across methods, but their magnitudes differ. In our shift example, the largest displacement penalty gives the best fitted-model result, while the unregularized network performs poorly. 
+
+The strongest limitation is the size of the evidence, as we only have a small dataset of restaurants for the real-data case. The restaurant split is used for selection as well as reporting. We also have not measured runtime, so there is no demonstrated computational advantage. Overall, regularized neural transport is a workable adaptation of the course algorithm, with nice results in certain controlled settings.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

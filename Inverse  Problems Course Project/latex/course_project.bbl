@@ -1,0 +1,53 @@
+\begin{thebibliography}{5}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Card()]{carddata}
+David Card.
+\newblock Data for {Card} and {Krueger}'s minimum-wage study.
+\newblock \href{https://davidcard.berkeley.edu/data_sets.html}{David Card's
+  data page};
+  \href{https://davidcard.berkeley.edu/data_sets/njmin.zip}{restaurant data
+  archive}.
+\newblock Accessed December 2026.
+
+\bibitem[Card and Krueger(1994)]{card1994}
+David Card and Alan~B. Krueger.
+\newblock Minimum wages and employment: A case study of the fast-food industry
+  in {New Jersey} and {Pennsylvania}.
+\newblock \emph{American Economic Review}, 84\penalty0 (4):\penalty0 772--793,
+  1994.
+
+\bibitem[Chen()]{chen}
+Bohan Chen.
+\newblock Likelihood-free ensemble transport filtering.
+\newblock
+  \href{https://github.com/wispcarey/ML_for_IP_and_DA/blob/main/Demos/Likelihood_Free_Ensemble_Transport_Filtering.ipynb}{Course
+  repository notebook, ML\_for\_IP\_and\_DA}.
+\newblock Source of the residual transport architecture and randomized
+  energy-distance training loss.
+
+\bibitem[Lopez et~al.(2023)Lopez, Tagasovska, Ra, Cho, Pritchard, and
+  Regev]{lopez2023}
+Romain Lopez, Nata{\v{s}}a Tagasovska, Stephen Ra, Kyunghyun Cho, Jonathan~K.
+  Pritchard, and Aviv Regev.
+\newblock Learning causal representations of single cells via sparse mechanism
+  shift modeling.
+\newblock In \emph{Proceedings of the Second Conference on Causal Learning and
+  Reasoning}, volume 213 of \emph{Proceedings of Machine Learning Research},
+  pages 662--691. PMLR, 2023.
+\newblock \href{https://proceedings.mlr.press/v213/lopez23a.html}{Publisher's
+  page}.
+
+\bibitem[Torous et~al.(2024)Torous, Gunsilius, and Rigollet]{torous2024}
+William Torous, Florian Gunsilius, and Philippe Rigollet.
+\newblock An optimal transport approach to estimating causal effects via
+  nonlinear difference-in-differences.
+\newblock \emph{Journal of Causal Inference}, 12\penalty0 (1):\penalty0
+  20230004, 2024.
+\newblock \doi{10.1515/jci-2023-0004}.
+
+\end{thebibliography}

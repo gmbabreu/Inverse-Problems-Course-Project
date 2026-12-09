@@ -1,0 +1,75 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{torous2024}
+\citation{chen}
+\citation{torous2024}
+\citation{lopez2023}
+\@writefile{toc}{\contentsline {section}{\numberline {1}A background on causal inference}{1}{section.1}\protected@file@percent }
+\citation{torous2024}
+\citation{torous2024}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Mathematical formulation and assumptions}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Problem formulation}{2}{subsection.2.1}\protected@file@percent }
+\newlabel{eq:forward}{{1}{2}{Problem formulation}{equation.2.1}{}}
+\newlabel{eq:counterfactual}{{2}{2}{Problem formulation}{equation.2.2}{}}
+\newlabel{eq:effect}{{3}{2}{Problem formulation}{equation.2.3}{}}
+\citation{torous2024}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The causal transport figure taken directly from \citet  [Figure 1]{torous2024}. The boxed distributions are observed. The orange map transfers the untreated evolution learned from controls to the treated baseline population, producing the unobserved counterfactual distribution we want to estimate.\relax }}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:causal-framework}{{1}{3}{The causal transport figure taken directly from \citet [Figure 1]{torous2024}. The boxed distributions are observed. The orange map transfers the untreated evolution learned from controls to the treated baseline population, producing the unobserved counterfactual distribution we want to estimate.\relax }{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Data assumptions}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Identification through optimal transport}{3}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{4}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Baselines}{4}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Empirical optimal transport}{4}{subsection.3.2}\protected@file@percent }
+\citation{torous2024}
+\citation{chen}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Energy-distance neural transport}{5}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Displacement regularization and empirical training}{5}{subsection.3.4}\protected@file@percent }
+\newlabel{eq:empirical}{{6}{5}{Displacement regularization and empirical training}{equation.3.6}{}}
+\citation{torous2024}
+\citation{torous2024}
+\citation{torous2024}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Numerical experiments}{6}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Experimental setup and evaluation}{6}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Replication of the synthetic example from Torous et al.}{6}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Quantitative comparison of the counterfactual predictions in Figure\nobreakspace  {}\ref  {fig:replication}. Lower is better for all three metrics.\relax }}{6}{table.caption.3}\protected@file@percent }
+\newlabel{tab:paper}{{1}{6}{Quantitative comparison of the counterfactual predictions in Figure~\ref {fig:replication}. Lower is better for all three metrics.\relax }{table.caption.3}{}}
+\citation{card1994,carddata}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces True and estimated counterfactual distributions for the synthetic setting of \citet  {torous2024}. We compare empirical OT, CiC, and neural transport under different displacement penalties $\lambda $.\relax }}{7}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:replication}{{2}{7}{True and estimated counterfactual distributions for the synthetic setting of \citet {torous2024}. We compare empirical OT, CiC, and neural transport under different displacement penalties $\lambda $.\relax }{figure.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Card--Krueger dataset}{7}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Wasserstein distance $W_2$ between the predicted and observed control-after distributions on the 19 validation restaurants.\relax }}{8}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:ckvalidation}{{3}{8}{Wasserstein distance $W_2$ between the predicted and observed control-after distributions on the 19 validation restaurants.\relax }{figure.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Observed and predicted employment distributions for the validation control population. Crosses represent observed outcomes and circles represent predicted outcomes.\relax }}{8}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:ckdistributions}{{4}{8}{Observed and predicted employment distributions for the validation control population. Crosses represent observed outcomes and circles represent predicted outcomes.\relax }{figure.caption.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Estimated mean treatment effects on full-time (FT) and part-time (PT) employment after fitting on all 76 control restaurants.\relax }}{9}{table.caption.6}\protected@file@percent }
+\newlabel{tab:ckeffects}{{2}{9}{Estimated mean treatment effects on full-time (FT) and part-time (PT) employment after fitting on all 76 control restaurants.\relax }{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Population shifting}{9}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:shift}{{4.4}{9}{Population shifting}{subsection.4.4}{}}
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{carddata}{{1}{}{{Card}}{{}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Counterfactual error as the treated mean moves away from the controls. The True counterfactual cannot have SW$_2=0$ because the evaluation draws are independent of the reference draws.\relax }}{10}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:shift}{{5}{10}{Counterfactual error as the treated mean moves away from the controls. The True counterfactual cannot have SW$_2=0$ because the evaluation draws are independent of the reference draws.\relax }{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion and conclusion}{10}{section.5}\protected@file@percent }
+\bibcite{card1994}{{2}{1994}{{Card and Krueger}}{{}}}
+\bibcite{chen}{{3}{}{{Chen}}{{}}}
+\bibcite{lopez2023}{{4}{2023}{{Lopez et~al.}}{{Lopez, Tagasovska, Ra, Cho, Pritchard, and Regev}}}
+\bibcite{torous2024}{{5}{2024}{{Torous et~al.}}{{Torous, Gunsilius, and Rigollet}}}
+\gdef \@abspage@last{11}
